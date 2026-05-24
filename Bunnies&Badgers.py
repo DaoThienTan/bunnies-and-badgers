@@ -34,20 +34,90 @@ shoot.set_volume(0.05)
 pygame.mixer.music.load('resources/audio/moonlight.wav')
 pygame.mixer.music.set_volume(0.25)
 
+
+difficulties = [
+    {
+        "label": "Easy",
+        "arrows": 140,
+        "time_limit": 60000,
+        "spawn_delay": 130,
+        "badguy_speed": 5
+    },
+    {
+        "label": "Medium",
+        "arrows": 100,
+        "time_limit": 90000,
+        "spawn_delay": 100,
+        "badguy_speed": 7
+    },
+    {
+        "label": "Hard",
+        "arrows": 70,
+        "time_limit": 120000,
+        "spawn_delay": 75,
+        "badguy_speed": 9
+    }
+]
+
+
+def select_difficulty():
+    font = pygame.font.Font(None, 48)
+    smallfont = pygame.font.Font(None, 24)
+    buttons = []
+    while 1:
+        screen.fill((44, 126, 63))
+        title = font.render("Choose difficulty", 1, (255, 255, 255))
+        title_rect = title.get_rect()
+        title_rect.centerx = width // 2
+        title_rect.centery = 90
+        screen.blit(title, title_rect)
+        buttons = []
+        for index, difficulty in enumerate(difficulties):
+            button_rect = pygame.Rect(width // 2 - 120, 155 + index * 80,
+                                      240, 56)
+            pygame.draw.rect(screen, (20, 24, 31), button_rect)
+            pygame.draw.rect(screen, (78, 205, 196),
+                             button_rect.inflate(-4, -4))
+            label = font.render(difficulty["label"], 1, (20, 24, 31))
+            label_rect = label.get_rect()
+            label_rect.center = button_rect.center
+            screen.blit(label, label_rect)
+            description = str(difficulty["arrows"]) + " arrows, " + \
+                str(difficulty["time_limit"] / 1000) + " seconds"
+            detail = smallfont.render(description, 1, (255, 255, 255))
+            detail_rect = detail.get_rect()
+            detail_rect.centerx = width // 2
+            detail_rect.top = button_rect.bottom + 6
+            screen.blit(detail, detail_rect)
+            buttons.append((button_rect, difficulty))
+        pygame.display.flip()
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit(0)
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                for button_rect, difficulty in buttons:
+                    if button_rect.collidepoint(event.pos):
+                        return difficulty
+
  
 # 4 - keep looping through
 def main():
+    difficulty = select_difficulty()
     keys = [False, False, False, False]
     playerpos=[100,100]
     acc=[0,0]
     arrows=[]
-    badtimer=100
+    badtimer=difficulty["spawn_delay"]
     badtimer1=0
     badguys=[[640,100]]
     healthvalue=194
     timestart = pygame.time.get_ticks()
     pygame.mixer.music.play(-1, 0.0)
-    num_arrows = 100
+    num_arrows = difficulty["arrows"]
+    time_limit = difficulty["time_limit"]
+    spawn_delay = difficulty["spawn_delay"]
+    badguy_speed = difficulty["badguy_speed"]
 
     running = 1
     exitcode = 0
@@ -83,10 +153,10 @@ def main():
             arrow1 = pygame.transform.rotate(arrow, 360-projectile[0]*57.29)
             screen.blit(arrow1, (projectile[1], projectile[2]))
         
-       # 6.3 - Draw badgers
+        # 6.3 - Draw badgers
         if badtimer==0:
             badguys.append([640, random.randint(50,430)])
-            badtimer=100-(badtimer1*2)
+            badtimer=max(30, spawn_delay-(badtimer1*2))
             if badtimer1>=35:
                 badtimer1=35
             else:
@@ -94,7 +164,7 @@ def main():
         for badguy in list(badguys):
             if badguy[0]<-64:
                 badguys.remove(badguy)
-            badguy[0]-=7
+            badguy[0]-=badguy_speed
             # 6.3.1 - Attack castle
             badrect=pygame.Rect(badguyimg.get_rect())
             badrect.top=badguy[1]
@@ -118,7 +188,7 @@ def main():
             screen.blit(badguyimg, badguy)
         # 6.4 - Draw clock
         font = pygame.font.Font(None, 24)
-        time_remaining = 90000 - (pygame.time.get_ticks() - timestart)
+        time_remaining = time_limit - (pygame.time.get_ticks() - timestart)
         survivedtext = font.render(str((time_remaining / 60000))+":"+str(time_remaining/1000%60).zfill(2), True, (0,0,0))
         textRect = survivedtext.get_rect()
         textRect.topright=[635,5]
@@ -175,7 +245,7 @@ def main():
             playerpos[0]+=5
         #10 - Win/Lose check
         timenow = pygame.time.get_ticks()
-        if timenow - timestart >=90000:
+        if timenow - timestart >=time_limit:
             running=0
             exitcode=1
         if healthvalue<=0:
