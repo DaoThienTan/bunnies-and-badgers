@@ -34,6 +34,28 @@ shoot.set_volume(0.05)
 pygame.mixer.music.load('resources/audio/moonlight.wav')
 pygame.mixer.music.set_volume(0.25)
 
+
+def draw_centered_text(surface, message, font, color, center_y):
+    text = font.render(message, 1, color)
+    rect = text.get_rect()
+    rect.centerx = surface.get_rect().centerx
+    rect.centery = center_y
+    surface.blit(text, rect)
+    return rect
+
+
+def draw_button(surface, label, font, center_y, fill_color, text_color):
+    text = font.render(label, 1, text_color)
+    rect = text.get_rect()
+    rect.centerx = surface.get_rect().centerx
+    rect.centery = center_y
+    button_rect = pygame.Rect(rect.left - 24, rect.top - 12,
+                              rect.width + 48, rect.height + 24)
+    pygame.draw.rect(surface, (20, 24, 31), button_rect)
+    pygame.draw.rect(surface, fill_color, button_rect.inflate(-4, -4))
+    surface.blit(text, rect)
+    return button_rect
+
  
 # 4 - keep looping through
 def main():
@@ -187,23 +209,34 @@ def main():
             accuracy=0
     # 11 - Win/lose display        
     pygame.font.init()
-    font = pygame.font.Font(None, 24)
-    elapsedtime = pygame.time.get_ticks()-timestart/1000
+    font = pygame.font.Font(None, 28)
+    bigfont = pygame.font.Font(None, 72)
+    buttonfont = pygame.font.Font(None, 54)
+    elapsedtime = (pygame.time.get_ticks() - timestart) / 1000
 
-    game_over_message = ""
+    game_over_lines = []
     if num_arrows <= 0:
-        game_over_message = "You have run out of arrows!!! "
-    game_over_message += "Score: "+str(accuracy)+"% (Accuracy) * "+str(elapsedtime/1000)+" (Time) = "+str(int(accuracy*elapsedtime/1000))
-    text = font.render(game_over_message, True, (0, 255, 0))
-
-    textRect = text.get_rect()
-    textRect.centerx = screen.get_rect().centerx
-    textRect.centery = screen.get_rect().centery+24
+        game_over_lines.append("You ran out of arrows")
+    game_over_lines.append("Accuracy: "+str(accuracy)+"%")
+    game_over_lines.append("Time survived: "+str(elapsedtime)+" seconds")
+    game_over_lines.append("Score: "+str(int(accuracy*elapsedtime)))
     if exitcode==0:
         screen.blit(gameover, (0,0))
+        draw_centered_text(screen, "Game Over", bigfont, (255, 255, 255), 92)
     else:
         screen.blit(youwin, (0,0))
-    screen.blit(text, textRect)
+        draw_centered_text(screen, "You Win!", bigfont, (255, 255, 255), 92)
+    panel = pygame.Surface((520, 170))
+    panel.set_alpha(210)
+    panel.fill((20, 24, 31))
+    panel_rect = panel.get_rect()
+    panel_rect.centerx = screen.get_rect().centerx
+    panel_rect.centery = 220
+    screen.blit(panel, panel_rect)
+    pygame.draw.rect(screen, (255, 255, 255), panel_rect, 2)
+    for index, line in enumerate(game_over_lines):
+        draw_centered_text(screen, line, font, (255, 255, 255),
+                           panel_rect.top + 36 + index * 32)
     pygame.display.flip()
     pygame.mixer.music.fadeout(1500)
     pygame.time.delay(1500)
@@ -211,30 +244,18 @@ def main():
     # draw replay/exit buttons
     global textx, texty, textx_size, texty_size
     global text2x, text2y, text2x_size, text2y_size
-    bigfont = pygame.font.Font(None, 80)
-    text = bigfont.render('Play Again', 13, (0, 255, 0))
-    textx = width / 2 - text.get_width() / 2
-    texty = height / 4 - text.get_height() / 2
-    textx_size = text.get_width()
-    texty_size = text.get_height()
-    pygame.draw.rect(screen, (0, 255, 255), ((textx - 5, texty - 5),
-                                               (textx_size + 10, texty_size +
-                                                10)))
-
-    screen.blit(text, (width / 2 - text.get_width() / 2,
-                       height / 4 - text.get_height() / 2))
-    text2 = bigfont.render('Exit', 13, (255, 0, 0))
-    text2x = width / 2 - text2.get_width() / 2
-    text2y = height * 3 / 4 - text2.get_height() / 2
-    text2x_size = text2.get_width()
-    text2y_size = text2.get_height()
-    pygame.draw.rect(screen, (0, 255, 255), ((text2x - 5, text2y - 5),
-                                               (text2x_size + 10, text2y_size +
-                                                10)))
-
-    screen.blit(text2, (width / 2 - text2.get_width() / 2,
-                       height * 3 / 4 - text2.get_height() / 2))
-
+    play_button = draw_button(screen, 'Play Again', buttonfont, 350,
+                              (78, 205, 196), (20, 24, 31))
+    exit_button = draw_button(screen, 'Exit', buttonfont, 420,
+                              (255, 107, 107), (20, 24, 31))
+    textx = play_button.left
+    texty = play_button.top
+    textx_size = play_button.width
+    texty_size = play_button.height
+    text2x = exit_button.left
+    text2y = exit_button.top
+    text2x_size = exit_button.width
+    text2y_size = exit_button.height
 
     pygame.display.flip()
 
@@ -247,12 +268,12 @@ while 1:
             exit(0)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             x, y = event.pos
-            if x >= textx - 5 and x <= textx + textx_size + 5:
-                if y >= texty - 5 and y <= texty + texty_size + 5:
+            if x >= textx and x <= textx + textx_size:
+                if y >= texty and y <= texty + texty_size:
                     main()
                     break
-            if x >= text2x - 5 and x <= text2x + text2x_size + 5:
-                if y >= text2y - 5 and y <= text2y + text2y_size + 5:
+            if x >= text2x and x <= text2x + text2x_size:
+                if y >= text2y and y <= text2y + text2y_size:
                     pygame.quit()
                     exit(0)
         
